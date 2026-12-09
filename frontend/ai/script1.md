@@ -1,0 +1,1 @@
+Can you create a basic frontend page for a restaurant with a menu list people can look for the items. The page will use usestate to display the list. The list must be basic for modifications since it is the first phase of the project. Do not run any scripts during the process
