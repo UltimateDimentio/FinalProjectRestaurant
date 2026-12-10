@@ -4,6 +4,8 @@ function Reservation() {
     const [day, setDay] = useState('')
     const [people, setPeople] = useState('2')
     const [availableHours, setAvailableHours] = useState([])
+    const [showConfirmation, setShowConfirmation] = useState(false)
+    const [selectedHour, setSelectedHour] = useState('')
 
     const days = [
         'Monday',
@@ -44,6 +46,31 @@ function Reservation() {
         }
     }
 
+    function confirmReservation() {
+
+        setShowConfirmation(true)
+    }
+
+    if (showConfirmation) {
+        return (
+            <main className="ordering-page">
+                <h1>Reservation Confirmed</h1>
+                <p>Thank you for your reservation.</p>
+                <p>People: {people}</p>
+                <p>Day: {day}</p>
+                <p>Hour: {selectedHour}</p>
+
+                <button
+                    type="button"
+                    onClick={() => {
+                        setShowConfirmation(false)
+                    }}
+                >
+                    Make another reservation
+                </button>
+            </main>
+        )
+    }
     return (
         <main className="reservation-page">
             <h1>Table Reservation</h1>
@@ -83,21 +110,33 @@ function Reservation() {
                 <section>
                     <h2>Available Hours</h2>
                     <p>
-                        {day} - {people} {people === '1' ? 'person' : 'people'}
+                        {day} - {people} {people === '1' ? 'person' : 'people'} - {selectedHour}
                     </p>
 
                     <div className="available-hours">
                         {availableHours.map((hour) => (
-                            <button type="button" key={hour}>
+                            <button
+                                type="button"
+                                key={hour}
+                                onClick={() => setSelectedHour(hour)}
+                                aria-pressed={selectedHour === hour}
+                            >
                                 {hour}
                             </button>
                         ))}
+                        <button
+                            type="button"
+                            onClick={confirmReservation}
+                            disabled={!selectedHour}
+                        >
+                            Confirm reservation
+                        </button>
                     </div>
                 </section>
             )}
 
             {day && availableHours.length === 0 && (
-                <p>Select a day and use Find to view availability.</p>
+                <p>Select a day and to view available hours.</p>
             )}
         </main>
     )

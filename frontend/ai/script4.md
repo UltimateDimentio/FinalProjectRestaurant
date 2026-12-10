@@ -1,0 +1,1 @@
+For the menu list could you provide a list of italian dishes. The dishes will be divided by different categories which are: starters, mains, desserts, and beverages. Do not run any scripts during the process or modify the original menu list, provide a new one instead.
