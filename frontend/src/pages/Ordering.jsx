@@ -1,16 +1,31 @@
 import { useState } from 'react'
 
 function Ordering() {
-    const [menuItems] = useState([
-        { id: 1, name: 'Classic Burger', price: 12.99 },
-        { id: 2, name: 'Margherita Pizza', price: 14.99 },
-        { id: 3, name: 'Chicken Alfredo', price: 16.99 },
-        { id: 4, name: 'Garden Salad', price: 8.99 },
-    ])
+const [menuItems] = useState([
+    { id: 1, category: 'Starters', name: 'Bruschetta', price: 8.99 },
+    { id: 2, category: 'Starters', name: 'Caprese Salad', price: 10.99 },
+    { id: 3, category: 'Starters', name: 'Garlic Bread', price: 6.99 },
+    { id: 4, category: 'Mains', name: 'Spaghetti Carbonara', price: 17.99 },
+    { id: 5, category: 'Mains', name: 'Lasagna Bolognese', price: 18.99 },
+    { id: 6, category: 'Mains', name: 'Margherita Pizza', price: 15.99 },
+    { id: 7, category: 'Mains', name: 'Chicken Parmigiana', price: 19.99 },
+    { id: 8, category: 'Desserts', name: 'Tiramisu', price: 7.99 },
+    { id: 9, category: 'Desserts', name: 'Panna Cotta', price: 7.49 },
+    { id: 10, category: 'Desserts', name: 'Cannoli', price: 6.99 },
+    { id: 11, category: 'Beverages', name: 'Italian Soda', price: 4.49 },
+    { id: 12, category: 'Beverages', name: 'Espresso', price: 3.49 },
+    { id: 13, category: 'Beverages', name: 'Sparkling Water', price: 3.99 },
+])
 
     const [cart, setCart] = useState([])
     const [orderType, setOrderType] = useState('Pickup')
     const [showConfirmation, setShowConfirmation] = useState(false)
+    const categories = ['All', 'Starters', 'Mains', 'Desserts', 'Beverages']
+    const [selectedCategory, setSelectedCategory] = useState('All')
+    const displayedItems =
+    selectedCategory === 'All'
+        ? menuItems
+        : menuItems.filter((item) => item.category === selectedCategory)
 
     function addToCart(item) {
         setCart((currentCart) => {
@@ -67,8 +82,14 @@ function Ordering() {
                 <h1>Order Confirmed</h1>
                 <p>Thank you for your order.</p>
                 <p>Order type: {orderType}</p>
-                <p>Total: ${total.toFixed(2)}</p>
-
+                {cart.map((item) => (
+                    <article className="order-menu-item" key={item.id}>
+                        <div>
+                            <p><strong>-</strong> {item.name}, {item.category}, ${item.price.toFixed(2)}</p>
+                        </div>
+                    </article>
+                ))}
+                <p><strong>Total</strong>: ${total.toFixed(2)}</p>
                 <button
                     type="button"
                     onClick={() => {
@@ -89,10 +110,23 @@ function Ordering() {
             <section>
                 <h2>Menu</h2>
 
-                {menuItems.map((item) => (
+                <div className="menu-categories">
+                    {categories.map((category) => (
+                        <button
+                            type="button"
+                            key={category}
+                            onClick={() => setSelectedCategory(category)}
+                        >
+                            {category}
+                        </button>
+                    ))}
+                </div>
+
+                {displayedItems.map((item) => (
                     <article className="order-menu-item" key={item.id}>
                         <div>
-                            <h3>{item.name}</h3>
+                            <h2>{item.name}</h2>
+                            <p>{item.category}</p>
                             <p>${item.price.toFixed(2)}</p>
                         </div>
 
