@@ -2,7 +2,9 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import bcrypt from "bcryptjs";
-import pool from "./config/db.js";
+import {pool} from "./config/db.js";
+import session from "express-session";
+import MySQLStoreFactory from "express-mysql-session";
 
 dotenv.config();
 
@@ -10,23 +12,21 @@ const app = express();
 
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+app.use(cors({
+    origin: "http://localhost:5173",
+    credentials: true
+}));
 app.use(express.json());
 
-//GET GET GET GET GET GET
-
-app.get("/test-db", async (req, res) => {
-    try {
-        const [rows] = await pool.query("SELECT * FROM test_connection");
-
-        res.json(rows);
-    } catch (error) {
-        res.status(500).json({
-            message: "Database connection failed",
-            error: error.message
-        });
+function requireAuth(req, res, next) {
+    if (!req.session.user) {
+        return res.status(401).json({ message: "Please sign in first" });
     }
-});
+
+    next();
+}
+
+//GET GET GET GET GET GET
 
 app.get("/api/users", async (req, res) => {
     try {
@@ -35,6 +35,10 @@ app.get("/api/users", async (req, res) => {
     } catch (error) {
         res.status(500).json({ message: "Unable to retrieve users", error: error.message });
     }
+});
+
+app.get("/api/profile", requireAuth, (req, res) => {
+    res.json({ user: req.session.user });
 });
 
 app.get("/api/menu", async (req, res) => {
@@ -72,7 +76,7 @@ app.post("/api/menu", async (req, res) => {
         const sql = "INSERT INTO menu (name, description, price, dietType, category) VALUES (?, ?, ?, ?, ?)";
         const [result] = await pool.execute(sql, [name, description, price, dietType, category]);
 
-        res.status(201).json({ message: "Menu added succesfully", menuID: result.menuID });
+        res.status(201).json({ message: "Menu added succesfully", orderID: result.orderID });
     } catch (error) {
         res.status(500).json({ message: "error", error: error.message });
     }
@@ -84,7 +88,7 @@ app.post("/api/ordering", async (req, res) => {
         const sql = "INSERT INTO ordering (Total, orderType) VALUES (?, ?)";
         const [result] = await pool.execute(sql, [Total, orderType]);
 
-        res.status(201).json({ message: "Order added succesfully", menuID: result.menuID });
+        res.status(201).json({ message: "Order added succesfully", resID: result.resID });
     } catch (error) {
         res.status(500).json({ message: "error", error: error.message });
     }
@@ -93,10 +97,10 @@ app.post("/api/ordering", async (req, res) => {
 app.post("/api/reservation", async (req, res) => {
     try {
         const { day, people, hour, reservationAt } = req.body;
-        const sql = "INSERT INTO ordering (day, people, hour, reservationAt) VALUES (?, ?, ?, ?)";
-        const [result] = await pool.execute(sql, [day, people, hour, reservationAt]);
+        const sql = "INSERT INTO reservation (people, hour, reservationAt) VALUES (?, ?, ?)";
+        const [result] = await pool.execute(sql, [people, hour, reservationAt]);
 
-        res.status(201).json({ message: "Order added succesfully", menuID: result.menuID });
+        res.status(201).json({ message: "reservation added succesfully", menuID: result.menuID });
     } catch (error) {
         res.status(500).json({ message: "error", error: error.message });
     }
@@ -118,24 +122,30 @@ app.post("/api/signup", async (req, res) => {
 app.post("/api/signin", async (req, res) => {
     try {
         const { email, password } = req.body;
-        const sql = "SELECT * FROM users WHERE email = ?";
-        const [rows] = await pool.execute(sql, [email]);
+        const [rows] = await pool.execute("SELECT * FROM users WHERE email = ?", [email]);
         const user = rows[0];
 
-        if (!user) {
+        if (!user || !(await bcrypt.compare(password, user.password_hash))) {
             return res.status(401).json({ message: "Invalid email or password" });
         }
 
-        const isMatch = await bcrypt.compare(password, user.password_hash);
+        req.session.user = { userId: user.user_id, email: user.email, role: user.role };
 
-        if (!isMatch) {
-            return res.status(401).json({ message: "Invalid email or password" });
-        }
-
-        res.json({ message: "Signin successful", userId: user.user_id, email: user.email, role: user.role });
+        res.json({ message: "Signin successful", user: req.session.user });
     } catch (error) {
         res.status(500).json({ message: "Signin failed", error: error.message });
     }
+});
+
+app.post("/api/logout", (req, res) => {
+    req.session.destroy((error) => {
+        if (error) {
+            return res.status(500).json({ message: "Logout failed" });
+        }
+
+        res.clearCookie("student_registration_sid");
+        res.json({ message: "Logout successful" });
+    });
 });
 
 //TEST

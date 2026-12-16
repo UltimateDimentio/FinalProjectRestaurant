@@ -1,48 +1,77 @@
-import { useState } from 'react'
+import { useEffect, useState } from "react";
+import API_URL from "../services/api";
 
 function Ordering() {
-const [menuItems] = useState([
-    { id: 1, category: 'Starters', name: 'Bruschetta', price: 8.99 },
-    { id: 2, category: 'Starters', name: 'Caprese Salad', price: 10.99 },
-    { id: 3, category: 'Starters', name: 'Garlic Bread', price: 6.99 },
-    { id: 4, category: 'Mains', name: 'Spaghetti Carbonara', price: 17.99 },
-    { id: 5, category: 'Mains', name: 'Lasagna Bolognese', price: 18.99 },
-    { id: 6, category: 'Mains', name: 'Margherita Pizza', price: 15.99 },
-    { id: 7, category: 'Mains', name: 'Chicken Parmigiana', price: 19.99 },
-    { id: 8, category: 'Desserts', name: 'Tiramisu', price: 7.99 },
-    { id: 9, category: 'Desserts', name: 'Panna Cotta', price: 7.49 },
-    { id: 10, category: 'Desserts', name: 'Cannoli', price: 6.99 },
-    { id: 11, category: 'Beverages', name: 'Italian Soda', price: 4.49 },
-    { id: 12, category: 'Beverages', name: 'Espresso', price: 3.49 },
-    { id: 13, category: 'Beverages', name: 'Sparkling Water', price: 3.99 },
-])
+    const [menuItems, setMenuItems] = useState([]);
+    const [cart, setCart] = useState([]);
+    const [orderType, setOrderType] = useState("Pickup");
+    const [showConfirmation, setShowConfirmation] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
-    const [cart, setCart] = useState([])
-    const [orderType, setOrderType] = useState('Pickup')
-    const [showConfirmation, setShowConfirmation] = useState(false)
-    const categories = ['All', 'Starters', 'Mains', 'Desserts', 'Beverages']
-    const [selectedCategory, setSelectedCategory] = useState('All')
+    const categories = [
+        "All",
+        "Starters",
+        "Mains",
+        "Desserts",
+        "Beverages"
+    ];
+    const [selectedCategory, setSelectedCategory] = useState("All");
+
+    useEffect(() => {
+        async function fetchMenu() {
+            try {
+                setLoading(true);
+                setError("");
+
+                const response = await fetch(`${API_URL}/menu`);
+
+                if (!response.ok) {
+                    throw new Error("Unable to retrieve menu");
+                }
+
+                const data = await response.json();
+
+                const normalizedItems = data.map((item) => ({
+                    ...item,
+                    id: item.menuID,
+                    price: Number(item.price)
+                }));
+
+                setMenuItems(normalizedItems);
+            } catch (fetchError) {
+                setError(fetchError.message);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        fetchMenu();
+    }, []);
+
     const displayedItems =
-    selectedCategory === 'All'
-        ? menuItems
-        : menuItems.filter((item) => item.category === selectedCategory)
+        selectedCategory === "All"
+            ? menuItems
+            : menuItems.filter(
+                (item) => item.category === selectedCategory
+            );
 
     function addToCart(item) {
         setCart((currentCart) => {
             const existingItem = currentCart.find(
                 (cartItem) => cartItem.id === item.id
-            )
+            );
 
             if (existingItem) {
                 return currentCart.map((cartItem) =>
                     cartItem.id === item.id
                         ? { ...cartItem, quantity: cartItem.quantity + 1 }
                         : cartItem
-                )
+                );
             }
 
-            return [...currentCart, { ...item, quantity: 1 }]
-        })
+            return [...currentCart, { ...item, quantity: 1 }];
+        });
     }
 
     function decreaseQuantity(id) {
@@ -54,27 +83,48 @@ const [menuItems] = useState([
                         : item
                 )
                 .filter((item) => item.quantity > 0)
-        )
+        );
     }
 
     function removeFromCart(id) {
         setCart((currentCart) =>
             currentCart.filter((item) => item.id !== id)
-        )
+        );
     }
 
-    function confirmOrder() {
+    async function confirmOrder() {
         if (cart.length === 0) {
-            return
+            return;
         }
 
-        setShowConfirmation(true)
+        try {
+            setError("");
+
+            const response = await fetch(`${API_URL}/ordering`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    Total: total,
+                    orderType
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error("Unable to submit order");
+            }
+
+            setShowConfirmation(true);
+        } catch (submitError) {
+            setError(submitError.message);
+        }
     }
 
     const total = cart.reduce(
         (sum, item) => sum + item.price * item.quantity,
         0
-    )
+    );
 
     if (showConfirmation) {
         return (
@@ -82,30 +132,41 @@ const [menuItems] = useState([
                 <h1>Order Confirmed</h1>
                 <p>Thank you for your order.</p>
                 <p>Order type: {orderType}</p>
+
                 {cart.map((item) => (
                     <article className="order-menu-item" key={item.id}>
                         <div>
-                            <p><strong>-</strong> {item.name}, {item.category}, ${item.price.toFixed(2)}</p>
+                            <p>
+                                <strong>-</strong> {item.name},{" "}
+                                {item.category}, ${item.price.toFixed(2)}
+                            </p>
                         </div>
                     </article>
                 ))}
-                <p><strong>Total</strong>: ${total.toFixed(2)}</p>
+
+                <p>
+                    <strong>Total:</strong> ${total.toFixed(2)}
+                </p>
+
                 <button
                     type="button"
                     onClick={() => {
-                        setCart([])
-                        setShowConfirmation(false)
+                        setCart([]);
+                        setShowConfirmation(false);
                     }}
                 >
                     Place Another Order
                 </button>
             </main>
-        )
+        );
     }
 
     return (
         <main className="ordering-page">
             <h1>Place an Order</h1>
+
+            {loading && <p>Loading menu...</p>}
+            {error && <p role="alert">{error}</p>}
 
             <section>
                 <h2>Menu</h2>
@@ -122,7 +183,7 @@ const [menuItems] = useState([
                     ))}
                 </div>
 
-                {displayedItems.map((item) => (
+                {!loading && !error && displayedItems.map((item) => (
                     <article className="order-menu-item" key={item.id}>
                         <div>
                             <h2>{item.name}</h2>
@@ -130,7 +191,10 @@ const [menuItems] = useState([
                             <p>${item.price.toFixed(2)}</p>
                         </div>
 
-                        <button type="button" onClick={() => addToCart(item)}>
+                        <button
+                            type="button"
+                            onClick={() => addToCart(item)}
+                        >
                             Add
                         </button>
                     </article>
@@ -155,7 +219,9 @@ const [menuItems] = useState([
                             <div className="cart-controls">
                                 <button
                                     type="button"
-                                    onClick={() => decreaseQuantity(item.id)}
+                                    onClick={() =>
+                                        decreaseQuantity(item.id)
+                                    }
                                 >
                                     -
                                 </button>
@@ -168,7 +234,9 @@ const [menuItems] = useState([
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={() => removeFromCart(item.id)}
+                                    onClick={() =>
+                                        removeFromCart(item.id)
+                                    }
                                 >
                                     Remove
                                 </button>
@@ -186,7 +254,7 @@ const [menuItems] = useState([
                         type="radio"
                         name="orderType"
                         value="Pickup"
-                        checked={orderType === 'Pickup'}
+                        checked={orderType === "Pickup"}
                         onChange={(event) =>
                             setOrderType(event.target.value)
                         }
@@ -199,7 +267,7 @@ const [menuItems] = useState([
                         type="radio"
                         name="orderType"
                         value="Delivery"
-                        checked={orderType === 'Delivery'}
+                        checked={orderType === "Delivery"}
                         onChange={(event) =>
                             setOrderType(event.target.value)
                         }
@@ -221,7 +289,7 @@ const [menuItems] = useState([
                 </button>
             </section>
         </main>
-    )
+    );
 }
 
-export default Ordering
+export default Ordering;

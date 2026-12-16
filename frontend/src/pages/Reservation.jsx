@@ -1,54 +1,98 @@
-import { useState } from 'react'
+import { useEffect, useState } from "react";
+import API_URL from "../services/api";
 
 function Reservation() {
-    const [day, setDay] = useState('')
-    const [people, setPeople] = useState('2')
-    const [availableHours, setAvailableHours] = useState([])
-    const [showConfirmation, setShowConfirmation] = useState(false)
-    const [selectedHour, setSelectedHour] = useState('')
-
-    const days = [
-        'Monday',
-        'Tuesday',
-        'Wednesday',
-        'Thursday',
-        'Friday',
-        'Saturday',
-        'Sunday',
-    ]
+    const [day, setDay] = useState("");
+    const [people, setPeople] = useState("2");
+    const [availableHours, setAvailableHours] = useState([]);
+    const [showConfirmation, setShowConfirmation] = useState(false);
+    const [selectedHour, setSelectedHour] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
 
     const hours = [
-        '5:00 PM',
-        '5:30 PM',
-        '6:00 PM',
-        '6:30 PM',
-        '7:00 PM',
-        '7:30 PM',
-        '8:00 PM',
-    ]
+        "5:00 PM",
+        "5:30 PM",
+        "6:00 PM",
+        "6:30 PM",
+        "7:00 PM",
+        "7:30 PM",
+        "8:00 PM"
+    ];
+
+    useEffect(() => {
+        setAvailableHours([]);
+        setSelectedHour("");
+    }, [day, people]);
 
     function findAvailableHours(event) {
-        event.preventDefault()
+        event.preventDefault();
 
         if (!day) {
-            setAvailableHours([])
-            return
+            setAvailableHours([]);
+            return;
         }
 
-        const partySize = Number(people)
+        const partySize = Number(people);
+        const date = new Date(`${day}T00:00:00`);
+        const isWeekend = date.getDay() === 0 || date.getDay() === 6;
 
         if (partySize >= 6) {
-            setAvailableHours(['5:00 PM', '7:00 PM'])
-        } else if (day === 'Saturday' || day === 'Sunday') {
-            setAvailableHours(['5:30 PM', '6:30 PM', '8:00 PM'])
+            setAvailableHours(["5:00 PM", "7:00 PM"]);
+        } else if (isWeekend) {
+            setAvailableHours(["5:30 PM", "6:30 PM", "8:00 PM"]);
         } else {
-            setAvailableHours(hours)
+            setAvailableHours(hours);
         }
     }
 
-    function confirmReservation() {
+    function getReservationDatetime() {
+        const timeByLabel = {
+            "5:00 PM": "17:00",
+            "5:30 PM": "17:30",
+            "6:00 PM": "18:00",
+            "6:30 PM": "18:30",
+            "7:00 PM": "19:00",
+            "7:30 PM": "19:30",
+            "8:00 PM": "20:00"
+        };
 
-        setShowConfirmation(true)
+        return `${day} ${timeByLabel[selectedHour]}:00`;
+    }
+
+    async function confirmReservation() {
+        if (!day || !selectedHour) {
+            setError("Select a date and available hour.");
+            return;
+        }
+
+        try {
+            setLoading(true);
+            setError("");
+
+            const response = await fetch(`${API_URL}/reservation`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    day,
+                    people: Number(people),
+                    hour: selectedHour,
+                    reservationAt: getReservationDatetime()
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error("Unable to save reservation");
+            }
+
+            setShowConfirmation(true);
+        } catch (submitError) {
+            setError(submitError.message);
+        } finally {
+            setLoading(false);
+        }
     }
 
     if (showConfirmation) {
@@ -63,34 +107,37 @@ function Reservation() {
                 <button
                     type="button"
                     onClick={() => {
-                        setShowConfirmation(false)
+                        setShowConfirmation(false);
+                        setSelectedHour("");
+                        setAvailableHours([]);
+                        setDay("");
                     }}
                 >
                     Make another reservation
                 </button>
             </main>
-        )
+        );
     }
+
     return (
         <main className="reservation-page">
             <h1>Table Reservation</h1>
 
-            <form onSubmit={findAvailableHours}>
-                <label htmlFor="reservation-day">Day</label>
-                <select
-                    id="reservation-day"
-                    value={day}
-                    onChange={(event) => setDay(event.target.value)}
-                >
-                    <option value="">Select a day</option>
-                    {days.map((availableDay) => (
-                        <option key={availableDay} value={availableDay}>
-                            {availableDay}
-                        </option>
-                    ))}
-                </select>
+            {error && <p role="alert">{error}</p>}
 
-                <label htmlFor="reservation-people">Number of people</label>
+            <form onSubmit={findAvailableHours}>
+                <label htmlFor="reservation-day">Date</label>
+                <input
+                    id="reservation-day"
+                    type="date"
+                    value={day}
+                    min={new Date().toLocaleDateString("en-CA")}
+                    onChange={(event) => setDay(event.target.value)}
+                />
+
+                <label htmlFor="reservation-people">
+                    Number of people
+                </label>
                 <select
                     id="reservation-people"
                     value={people}
@@ -98,7 +145,8 @@ function Reservation() {
                 >
                     {[1, 2, 3, 4, 5, 6, 7, 8].map((partySize) => (
                         <option key={partySize} value={partySize}>
-                            {partySize} {partySize === 1 ? 'person' : 'people'}
+                            {partySize}{" "}
+                            {partySize === 1 ? "person" : "people"}
                         </option>
                     ))}
                 </select>
@@ -110,7 +158,9 @@ function Reservation() {
                 <section>
                     <h2>Available Hours</h2>
                     <p>
-                        {day} - {people} {people === '1' ? 'person' : 'people'} - {selectedHour}
+                        {day} - {people}{" "}
+                        {people === "1" ? "person" : "people"} -{" "}
+                        {selectedHour}
                     </p>
 
                     <div className="available-hours">
@@ -124,22 +174,25 @@ function Reservation() {
                                 {hour}
                             </button>
                         ))}
+
                         <button
                             type="button"
                             onClick={confirmReservation}
-                            disabled={!selectedHour}
+                            disabled={!selectedHour || loading}
                         >
-                            Confirm reservation
+                            {loading
+                                ? "Saving..."
+                                : "Confirm reservation"}
                         </button>
                     </div>
                 </section>
             )}
 
             {day && availableHours.length === 0 && (
-                <p>Select a day and to view available hours.</p>
+                <p>Select a date and party size to view available hours.</p>
             )}
         </main>
-    )
+    );
 }
 
-export default Reservation
+export default Reservation;

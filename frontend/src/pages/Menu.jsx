@@ -1,129 +1,57 @@
 import { useEffect, useState } from "react";
 import API_URL from "../services/api";
 
-
 function Menu() {
-    const [menuItems] = useState([
-    {
-    id: 1,
-    category: 'Starters',
-    name: 'Bruschetta',
-    description: 'Toasted bread topped with tomatoes, garlic, basil, and olive oil.',
-    dietaryRestrictions: ['Vegetarian'],
-    price: 8.99,
-},
-{
-    id: 2,
-    category: 'Starters',
-    name: 'Caprese Salad',
-    description: 'Fresh mozzarella, tomatoes, basil, olive oil, and balsamic glaze.',
-    dietaryRestrictions: ['Vegetarian', 'Gluten-Free'],
-    price: 10.99,
-},
-{
-    id: 3,
-    category: 'Starters',
-    name: 'Garlic Bread',
-    description: 'Toasted bread with garlic butter and herbs.',
-    dietaryRestrictions: ['Vegetarian'],
-    price: 6.99,
-},
-{
-    id: 4,
-    category: 'Mains',
-    name: 'Spaghetti Carbonara',
-    description: 'Spaghetti with eggs, pecorino cheese, pancetta, and black pepper.',
-    dietaryRestrictions: ['Contains Dairy', 'Contains Pork'],
-    price: 17.99,
-},
-{
-    id: 5,
-    category: 'Mains',
-    name: 'Lasagna Bolognese',
-    description: 'Layers of pasta, beef ragù, béchamel, and parmesan cheese.',
-    dietaryRestrictions: ['Contains Dairy', 'Contains Beef'],
-    price: 18.99,
-},
-{
-    id: 6,
-    category: 'Mains',
-    name: 'Margherita Pizza',
-    description: 'Tomato sauce, mozzarella, fresh basil, and olive oil.',
-    dietaryRestrictions: ['Vegetarian'],
-    price: 15.99,
-},
-{
-    id: 7,
-    category: 'Mains',
-    name: 'Chicken Parmigiana',
-    description: 'Breaded chicken with tomato sauce and melted mozzarella.',
-    dietaryRestrictions: ['Contains Dairy', 'Contains Chicken'],
-    price: 19.99,
-},
-{
-    id: 8,
-    category: 'Desserts',
-    name: 'Tiramisu',
-    description: 'Espresso-soaked ladyfingers with mascarpone cream.',
-    dietaryRestrictions: ['Contains Dairy', 'Contains Gluten'],
-    price: 7.99,
-},
-{
-    id: 9,
-    category: 'Desserts',
-    name: 'Panna Cotta',
-    description: 'Vanilla cream dessert topped with berry sauce.',
-    dietaryRestrictions: ['Gluten-Free', 'Contains Dairy'],
-    price: 7.49,
-},
-{
-    id: 10,
-    category: 'Desserts',
-    name: 'Cannoli',
-    description: 'Crisp pastry shells filled with sweet ricotta cream.',
-    dietaryRestrictions: ['Contains Dairy', 'Contains Gluten'],
-    price: 6.99,
-},
-{
-    id: 11,
-    category: 'Beverages',
-    name: 'Italian Soda',
-    description: 'Sparkling water with your choice of fruit syrup.',
-    dietaryRestrictions: ['None'],
-    price: 4.49,
-},
-{
-    id: 12,
-    category: 'Beverages',
-    name: 'Espresso',
-    description: 'A small, strong Italian-style coffee.',
-    dietaryRestrictions: ['None'],
-    price: 3.49,
-},
-{
-    id: 13,
-    category: 'Beverages',
-    name: 'Sparkling Water',
-    description: 'Sparkling mineral water.',
-    dietaryRestrictions: ['None'],
-    price: 3.99,
-},
-])
-    const [searchTerm, setSearchTerm] = useState('')
+    const [menuItems, setMenuItems] = useState([]);
+    const [searchTerm, setSearchTerm] = useState("");
+    const [selectedCategory, setSelectedCategory] = useState("All");
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
-    const filteredItems = menuItems.filter((item) =>
-        item.name.toLowerCase().includes(searchTerm.toLowerCase())
-    )
+    const categories = [
+        "All",
+        "Starters",
+        "Mains",
+        "Desserts",
+        "Beverages"
+    ];
 
-    const [selectedCategory, setSelectedCategory] = useState('All')
+    useEffect(() => {
+        async function fetchMenu() {
+            try {
+                setLoading(true);
+                setError("");
 
-    const categories = ['All', 'Starters', 'Mains', 'Desserts', 'Beverages']
+                const response = await fetch(`${API_URL}/menu`);
 
-    const displayedItems =
-        selectedCategory === 'All'
-            ? menuItems
-            : menuItems.filter((item) => item.category === selectedCategory)
-    
+                if (!response.ok) {
+                    throw new Error("Unable to retrieve menu");
+                }
+
+                const data = await response.json();
+                setMenuItems(data);
+            } catch (fetchError) {
+                setError(fetchError.message);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        fetchMenu();
+    }, []);
+
+    const displayedItems = menuItems.filter((item) => {
+        const matchesSearch = item.name
+            .toLowerCase()
+            .includes(searchTerm.toLowerCase());
+
+        const matchesCategory =
+            selectedCategory === "All" ||
+            item.category === selectedCategory;
+
+        return matchesSearch && matchesCategory;
+    });
+
     return (
         <main className="restaurant-menu">
             <header className="menu-header">
@@ -150,17 +78,25 @@ function Menu() {
                     </button>
                 ))}
             </div>
-            {displayedItems.map((item) => (
-                <article key={item.id}>
+
+            {loading && <p>Loading menu...</p>}
+            {error && <p role="alert">{error}</p>}
+
+            {!loading && !error && displayedItems.map((item) => (
+                <article key={item.menuID}>
                     <h3>{item.name}</h3>
                     <p>Category: {item.category}</p>
                     <p>Description: {item.description}</p>
-                    <p>Dietary restrictions: {item.dietaryRestrictions}</p>
-                    <strong>${item.price.toFixed(2)}</strong>
+                    <p>Dietary restrictions: {item.dietType}</p>
+                    <strong>${Number(item.price).toFixed(2)}</strong>
                 </article>
             ))}
+
+            {!loading && !error && displayedItems.length === 0 && (
+                <p>No menu items found.</p>
+            )}
         </main>
-    )
+    );
 }
 
-export default Menu
+export default Menu;

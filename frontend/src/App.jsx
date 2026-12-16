@@ -9,6 +9,7 @@ import Ordering from "./pages/Ordering";
 import Reservation from "./pages/Reservation";
 import Signin from './pages/Signin';
 import Signup from './pages/Signup';
+import Logout from "./components/Logout";
 
 
 function App() {

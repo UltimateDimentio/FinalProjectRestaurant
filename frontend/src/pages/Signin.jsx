@@ -1,10 +1,14 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
 import API_URL from "../services/api";
 
 function Signin() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [message, setMessage] = useState("");
+    const { setUser } = useAuth();
+    const navigate = useNavigate();
 
     async function handleSubmit(e) {
         e.preventDefault();
@@ -13,6 +17,7 @@ function Signin() {
             const response = await fetch(`${API_URL}/signin`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
+                credentials: "include",
                 body: JSON.stringify({ email, password })
             });
 
@@ -22,7 +27,8 @@ function Signin() {
                 throw new Error(data.message || "Signin failed");
             }
 
-            setMessage(data.message || "Signin successful");
+            setUser(data.user);
+            navigate("/students");
         } catch (error) {
             setMessage(error.message);
         }
