@@ -9,6 +9,24 @@ function Reservation() {
     const [selectedHour, setSelectedHour] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [myReservations, setMyReservations] = useState([]);
+
+    useEffect(() => {
+        async function loadMyReservations() {
+            const response = await fetch(`${API_URL}/my/reservations`, {
+                credentials: "include"
+            });
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || "Unable to load your reservations");
+            }
+
+            setMyReservations(data);
+        }
+
+        loadMyReservations().catch((loadError) => setError(loadError.message));
+    }, []);
 
     const hours = [
         "5:00 PM",
@@ -75,6 +93,7 @@ function Reservation() {
                 headers: {
                     "Content-Type": "application/json"
                 },
+                credentials: "include",
                 body: JSON.stringify({
                     day,
                     people: Number(people),
@@ -98,6 +117,21 @@ function Reservation() {
     if (showConfirmation) {
         return (
             <main className="ordering-page">
+                <section>
+                    <h2>Your Reservations</h2>
+                    {myReservations.length === 0 ? (
+                        <p>You have no reservations yet.</p>
+                    ) : (
+                        myReservations.map((reservation) => (
+                            <article key={reservation.resID}>
+                                <p>Reservation #{reservation.resID}</p>
+                                <p>People: {reservation.people}</p>
+                                <p>Hour: {reservation.hour}</p>
+                                <p>Date: {reservation.reservationAt}</p>
+                            </article>
+                        ))
+                    )}
+                </section>
                 <h1>Reservation Confirmed</h1>
                 <p>Thank you for your reservation.</p>
                 <p>People: {people}</p>

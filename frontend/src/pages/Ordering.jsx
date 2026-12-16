@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import API_URL from "../services/api";
 
+
 function Ordering() {
     const [menuItems, setMenuItems] = useState([]);
     const [cart, setCart] = useState([]);
@@ -48,6 +49,7 @@ function Ordering() {
 
         fetchMenu();
     }, []);
+    
 
     const displayedItems =
         selectedCategory === "All"
@@ -105,6 +107,7 @@ function Ordering() {
                 headers: {
                     "Content-Type": "application/json"
                 },
+                credentials: "include",
                 body: JSON.stringify({
                     Total: total,
                     orderType

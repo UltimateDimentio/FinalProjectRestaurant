@@ -28,7 +28,12 @@ function Signin() {
             }
 
             setUser(data.user);
-            navigate("/students");
+
+            if (data.user.role === "admin") {
+                navigate("/admin");
+            } else {
+                navigate("/account");
+            }
         } catch (error) {
             setMessage(error.message);
         }
