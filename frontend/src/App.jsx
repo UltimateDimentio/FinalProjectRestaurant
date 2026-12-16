@@ -7,6 +7,8 @@ import Home from "./pages/Home";
 import Menu from "./pages/Menu";
 import Ordering from "./pages/Ordering";
 import Reservation from "./pages/Reservation";
+import Signin from './pages/Signin';
+import Signup from './pages/Signup';
 
 
 function App() {
@@ -20,7 +22,9 @@ function App() {
                     <NavLink to="/">Home</NavLink> |{" "}
                     <NavLink to="/menu">Menu</NavLink> |{" "}
                     <NavLink to="/ordering">Ordering</NavLink> |{" "}
-                    <NavLink to="/reservation">Reservation</NavLink> |
+                    <NavLink to="/reservation">Reservation</NavLink> | {" "}
+                    <NavLink to="/signup">SignUp</NavLink> | {" "}
+                    <NavLink to="/signin">SignIn</NavLink> | {" "}
                 </nav>
 
                 <hr />
@@ -31,6 +35,8 @@ function App() {
                     <Route path="/menu" element={<Menu />} />
                     <Route path="/ordering" element={<Ordering />} />
                     <Route path="/reservation" element={<Reservation />} />
+                    <Route path="/signup" element={<Signup />} />
+                    <Route path="/signin" element={<Signin />} />
                     <Route path="*" element={<h2>Page Not Found</h2>} />
                 </Routes>
             </div>

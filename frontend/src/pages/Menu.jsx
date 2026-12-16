@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from "react";
+import API_URL from "../services/api";
+
 
 function Menu() {
     const [menuItems] = useState([
@@ -121,7 +123,7 @@ function Menu() {
         selectedCategory === 'All'
             ? menuItems
             : menuItems.filter((item) => item.category === selectedCategory)
-
+    
     return (
         <main className="restaurant-menu">
             <header className="menu-header">
